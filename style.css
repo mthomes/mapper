@@ -98,31 +98,29 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 
 /* the big record button */
 .dock-btn.main { margin: -30px 22px 0; color: var(--text); }
+/* Ready: a blue orb inside a see-through blue ring. Recording: the whole button turns into a solid
+   red button with a white stop square, and a red halo pulses around it. Same in light and dark. */
 .rec {
   width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--glass-strong); border: 1px solid var(--hair);
-  box-shadow: 0 0 0 4px rgba(34, 211, 238, .22), 0 0 28px rgba(34, 211, 238, .35), 0 10px 24px rgba(0, 0, 0, .5);
-  transition: box-shadow .3s, transform .1s;
+  background: rgba(14, 165, 233, .16);
+  transition: background .25s, transform .1s;
 }
 .dock-btn.main:active .rec { transform: scale(.94); }
 .rec-core {
-  width: 52px; height: 52px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #a5f3fc, var(--glow) 60%, #0891b2);
+  width: 56px; height: 56px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #7dd3fc, #0ea5e9 55%, #0369a1);
   transition: width .25s, height .25s, border-radius .25s, background .25s;
 }
 .recording .rec {
-  box-shadow: 0 0 0 4px rgba(255, 77, 109, .25), 0 0 28px rgba(255, 77, 109, .4), 0 10px 24px rgba(0, 0, 0, .5);
+  background: linear-gradient(180deg, #ff7a91, #e11d48);
   animation: ring 1.6s ease-out infinite;
 }
-.recording .rec-core {
-  width: 28px; height: 28px; border-radius: 8px;
-  background: linear-gradient(180deg, #ff7a91, var(--rec));
-}
+.recording .rec-core { width: 24px; height: 24px; border-radius: 6px; background: #fff; }
 
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 77, 109, .7); } 100% { box-shadow: 0 0 0 8px rgba(255, 77, 109, 0); } }
 @keyframes ring {
-  0%   { box-shadow: 0 0 0 4px rgba(255, 77, 109, .3), 0 0 28px rgba(255, 77, 109, .4), 0 10px 24px rgba(0,0,0,.5); }
-  100% { box-shadow: 0 0 0 14px rgba(255, 77, 109, 0), 0 0 28px rgba(255, 77, 109, .4), 0 10px 24px rgba(0,0,0,.5); }
+  0%   { box-shadow: 0 0 0 0 rgba(255, 77, 109, .45), 0 6px 16px rgba(225, 29, 72, .35); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 77, 109, 0), 0 6px 16px rgba(225, 29, 72, .35); }
 }
 
 /* ---------- bottom sheet menu ---------- */
@@ -236,14 +234,6 @@ html, body { touch-action: none; overscroll-behavior: none; }
   --area: #7c3aed;
 }
 [data-theme="light"] .glass { box-shadow: inset 0 1px 0 var(--hi), 0 8px 24px rgba(15, 23, 42, .18); }
-/* record button: the same frosted glass as the other panels, layered on top of the dock */
-[data-theme="light"] .rec {
-  background: var(--glass); border-color: rgba(255, 255, 255, .6);
-  -webkit-backdrop-filter: blur(24px) saturate(1.9); backdrop-filter: blur(24px) saturate(1.9);
-  box-shadow: inset 0 1px 0 var(--hi), 0 0 0 4px rgba(14, 165, 233, .18), 0 0 22px rgba(14, 165, 233, .28), 0 8px 22px rgba(15, 23, 42, .22);
-}
-[data-theme="light"] .rec-core { background: radial-gradient(circle at 35% 30%, #a5f3fc, #22d3ee 60%, #0891b2); }
-[data-theme="light"] .recording .rec-core { background: linear-gradient(180deg, #ff7a91, #ff4d6d); }
 [data-theme="light"] .btn.primary { color: #fff; box-shadow: 0 4px 14px rgba(124, 58, 237, .35); }
 [data-theme="light"] .grabber { background: rgba(15, 23, 42, .2); }
 [data-theme="light"] .seg button.on { box-shadow: 0 1px 4px rgba(15, 23, 42, .15), inset 0 0 0 1px var(--hair); }
@@ -265,3 +255,4 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .ios-app .chip { bottom: auto; top: calc(100lvh - var(--bottom) - 128px); translate: 0 -100%; }
 .ios-app #zoom { top: 50lvh; }
 .ios-app .maplibregl-ctrl-bottom-right { bottom: auto; top: calc(100lvh - var(--bottom) - 104px); translate: 0 -100%; }
+
