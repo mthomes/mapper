@@ -2,34 +2,141 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f2937">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f14">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Streets">
   <title>Street Marker</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="map"></div>
 
-  <div id="status" class="panel">Tap <b>Start</b> to begin marking streets</div>
+  <!-- Icons, drawn once and reused with <use>. Outline style, 24px grid. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-locate" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-area" viewBox="0 0 24 24"><path d="M12 3 21 9.5 17.5 20h-11L3 9.5Z"/></symbol>
+      <symbol id="i-focus" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7v7"/><path d="m9 11 3 3 3-3"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    </defs>
+  </svg>
 
-  <div id="controls" class="panel">
-    <button id="btnTrack" class="primary">Start</button>
-    <button id="btnFollow" class="on" title="Keep map centered on you">Follow</button>
-    <button id="btnDraw" title="Tap the map to mark streets by hand">Draw</button>
-    <button id="btnMenu">⋯</button>
+  <header class="hud">
+    <div id="statusPill" class="glass pill" role="status" aria-live="polite">
+      <span class="dot"></span><span id="status">Tap <b>Start</b> to begin marking streets</span>
+    </div>
+    <button id="btnMenu" class="glass round" aria-label="More options">
+      <svg class="ic"><use href="#i-more"/></svg>
+    </button>
+  </header>
+
+  <div id="zoom" class="glass">
+    <button id="btnZoomIn" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button id="btnZoomOut" aria-label="Zoom out"><svg class="ic"><use href="#i-minus"/></svg></button>
   </div>
 
-  <div id="menu" class="panel hidden">
-    <button id="btnUndo">Undo last line</button>
-    <button id="btnExport">Export (GeoJSON)</button>
-    <label class="filebtn">Import<input id="fileImport" type="file" accept=".json,.geojson" hidden></label>
-    <button id="btnClear" class="danger">Clear everything</button>
-  </div>
+  <nav id="dock" class="glass">
+    <button id="btnDraw" class="dock-btn" aria-label="Outline an area">
+      <span class="dock-ic">
+        <svg class="ic i-off"><use href="#i-area"/></svg>
+        <svg class="ic i-on"><use href="#i-check"/></svg>
+      </span>
+      <span class="lbl" id="drawLbl">Area</span>
+    </button>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <button id="btnTrack" class="dock-btn main" aria-label="Start marking">
+      <span class="rec"><span class="rec-core"></span></span>
+      <span class="lbl" id="trackLbl">Start</span>
+    </button>
+
+    <button id="btnFollow" class="dock-btn on" aria-label="Keep the map centered on you">
+      <span class="dock-ic"><svg class="ic"><use href="#i-locate"/></svg></span>
+      <span class="lbl">Follow</span>
+    </button>
+  </nav>
+
+  <button id="btnUndoPoint" class="glass chip hidden">
+    <svg class="ic"><use href="#i-undo"/></svg><span>Undo corner</span>
+  </button>
+
+  <div id="scrim" class="hidden"></div>
+  <section id="menu" class="glass sheet hidden" aria-label="More options">
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>Your streets</h2>
+      <p id="menuStats">0 km marked</p>
+    </div>
+    <div class="list area-list" id="areaSection">
+      <button id="btnZoomArea" class="row"><svg class="ic"><use href="#i-focus"/></svg><span id="zoomAreaLbl">Show area</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <button id="btnDeleteArea" class="row"><svg class="ic"><use href="#i-trash"/></svg><span id="deleteAreaLbl">Delete area</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="list">
+      <button id="btnStreetDraw" class="row"><svg class="ic"><use href="#i-pen"/></svg><span>Mark a street by hand</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <button id="btnUndo" class="row"><svg class="ic"><use href="#i-undo"/></svg><span>Undo last line</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <button id="btnExport" class="row"><svg class="ic"><use href="#i-download"/></svg><span>Export backup</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <label class="row"><svg class="ic"><use href="#i-upload"/></svg><span>Import backup</span><svg class="ic chev"><use href="#i-chevron"/></svg><input id="fileImport" type="file" accept=".json,.geojson" hidden></label>
+    </div>
+    <div class="list" id="installSection">
+      <button id="btnInstall" class="row"><svg class="ic"><use href="#i-install"/></svg><span>Install on this phone</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    </div>
+    <div class="list">
+      <button id="btnClear" class="row danger"><svg class="ic"><use href="#i-trash"/></svg><span>Clear everything</span></button>
+    </div>
+  </section>
+
+  <section id="nameSheet" class="glass sheet hidden" aria-label="Name this area">
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>Name this area</h2>
+      <p>e.g. the pickup zone and its dates</p>
+    </div>
+    <input id="areaName" class="field" type="text" autocomplete="off" enterkeyhint="done">
+    <div class="btn-row">
+      <button id="btnAreaDiscard" class="btn">Discard</button>
+      <button id="btnAreaSave" class="btn primary">Save area</button>
+    </div>
+  </section>
+
+  <section id="installSheet" class="glass sheet hidden" aria-label="Install the app">
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>Install Street Marker</h2>
+      <p>Full screen, no browser bars, and its own icon.</p>
+    </div>
+    <ol class="steps" id="stepsIos">
+      <li>Tap <b>Share</b> <svg class="ic inline"><use href="#i-share"/></svg> in Safari’s toolbar (under <b>⋯</b> on newer iPhones).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>, then open <b>Streets</b> from your home screen.</li>
+    </ol>
+    <ol class="steps hidden" id="stepsAndroid">
+      <li>Tap the browser menu <b>⋮</b> (top right in Chrome).</li>
+      <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+      <li>Open <b>Streets</b> from your home screen.</li>
+    </ol>
+    <p class="note">Install before you start using it for real: the installed app keeps its own copy of your
+      streets and areas. To move what’s already here, use <b>Export backup</b>, then <b>Import backup</b> in the app.</p>
+    <div class="btn-row"><button id="btnInstallDone" class="btn">Got it</button></div>
+  </section>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

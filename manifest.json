@@ -1,8 +1,16 @@
 {
+  "id": "./",
   "name": "Street Marker",
   "short_name": "Streets",
-  "start_url": ".",
+  "description": "Glow up the streets you've driven, inside the areas you plan to cover.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#1f2937",
-  "theme_color": "#1f2937"
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Draws the app icon. Regenerate the PNGs with headless Chrome, e.g.:
+     chrome --headless --hide-scrollbars --window-size=512,512 \
+       --screenshot=icon-512.png "file://$PWD/icons/source.html?size=512&safe=.82"
+     safe = share of the icon the artwork fills (.62 for the maskable version). -->
+<html><head><style>html,body{margin:0;background:#080b10}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas><script>
+const q = new URLSearchParams(location.search);
+const size = +q.get('size') || 512, safe = +q.get('safe') || .82;
+const c = document.getElementById('c'); c.width = c.height = size;
+const g = c.getContext('2d');
+const bg = g.createRadialGradient(size * .5, size * .4, 0, size * .5, size * .5, size * .75);
+bg.addColorStop(0, '#1c2638'); bg.addColorStop(1, '#080b10');
+g.fillStyle = bg; g.fillRect(0, 0, size, size);
+const s = size * safe, o = (size - s) / 2, P = (x, y) => [o + x * s, o + y * s];
+
+// faint street grid
+g.strokeStyle = 'rgba(120,140,170,.18)'; g.lineWidth = size * .012;
+for (const t of [.25, .5, .75]) {
+  g.beginPath(); g.moveTo(...P(t, .05)); g.lineTo(...P(t, .95)); g.stroke();
+  g.beginPath(); g.moveTo(...P(.05, t)); g.lineTo(...P(.95, t)); g.stroke();
+}
+// violet area
+const area = [[.5, .12], [.9, .42], [.75, .88], [.25, .88], [.1, .42]];
+g.beginPath(); area.forEach((p, i) => i ? g.lineTo(...P(...p)) : g.moveTo(...P(...p))); g.closePath();
+g.fillStyle = 'rgba(167,139,250,.16)'; g.fill();
+g.shadowColor = '#a78bfa'; g.shadowBlur = size * .05; g.strokeStyle = '#ddd6fe';
+g.lineWidth = size * .022; g.lineJoin = 'round'; g.stroke();
+// glowing street
+const road = () => {
+  g.beginPath(); g.moveTo(...P(.18, .72));
+  g.bezierCurveTo(...P(.35, .72), ...P(.38, .5), ...P(.5, .5));
+  g.bezierCurveTo(...P(.62, .5), ...P(.64, .3), ...P(.8, .3));
+};
+g.lineCap = 'round'; g.shadowColor = '#22d3ee';
+g.shadowBlur = size * .08; g.strokeStyle = 'rgba(34,211,238,.55)'; g.lineWidth = size * .09; road(); g.stroke();
+g.shadowBlur = size * .03; g.strokeStyle = '#22d3ee'; g.lineWidth = size * .045; road(); g.stroke();
+g.shadowBlur = 0; g.strokeStyle = '#e0fbff'; g.lineWidth = size * .018; road(); g.stroke();
+// you-are-here dot
+const [dx, dy] = P(.8, .3);
+g.shadowBlur = size * .05; g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(dx, dy, size * .05, 0, 7); g.fill();
+g.shadowBlur = 0; g.fillStyle = '#fff'; g.beginPath(); g.arc(dx, dy, size * .028, 0, 7); g.fill();
+</script></body></html>
