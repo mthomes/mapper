@@ -13,43 +13,105 @@ const MIN_STEP_M = 8;        // ignore jitter smaller than this
 const MAX_JUMP_M = 250;      // start a new line after a big gap
 const MAX_GAP_MS = 90_000;   // ...or after a long pause in fixes
 
-const TRACK = '#22d3ee';     // driven streets
-const AREA = '#a78bfa';      // drawn areas
-
 // Line widths grow with zoom so lines look right both zoomed out and up close.
 const byZoom = (z12, z18) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, z12, 18, z18];
 
-// Slate-navy night palette, applied over the base style. Layer id -> paint properties.
-const THEME = {
-  'background':              { 'background-color': '#121925' },
-  'landuse_residential':     { 'fill-color': '#151d2a', 'fill-opacity': 1 },
-  'landcover_wood':          { 'fill-color': '#14241f' },
-  'landuse_park':            { 'fill-color': '#14241f' },
-  'water':                   { 'fill-color': '#0c2236' },
-  'waterway':                { 'line-color': '#0f2a42' },
-  'building':                { 'fill-color': '#161e2b', 'fill-outline-color': '#1f2a3b' },
-  'road_area_pier':          { 'fill-color': '#121925' },
-  'road_pier':               { 'line-color': '#121925' },
-  'highway_path':            { 'line-color': '#2b3647' },
-  'highway_minor':           { 'line-color': '#36445a', 'line-opacity': 1 },
-  'highway_major_casing':    { 'line-color': '#4b5a71' },
-  'highway_major_inner':     { 'line-color': '#3c4b62' },
-  'highway_major_subtle':    { 'line-color': '#3c4b62' },
-  'highway_motorway_casing': { 'line-color': '#5b6b84' },
-  'highway_motorway_inner':  { 'line-color': '#4a5a74' },
-  'highway_motorway_subtle': { 'line-color': '#3c4b62' },
-  'railway':                 { 'line-color': '#2c3748' },
-  'railway_dashline':        { 'line-color': '#121925' },
-  'railway_minor':           { 'line-color': '#2c3748' },
-  'railway_minor_dashline':  { 'line-color': '#121925' },
-  'railway_transit':         { 'line-color': '#2c3748' },
-  'railway_transit_dashline':{ 'line-color': '#121925' },
-  'boundary_state':          { 'line-color': '#3c4b62' },
-  'water_name':              { 'text-color': '#6f93b8', 'text-halo-color': '#0b1018' },
-  'highway_name_other':      { 'text-color': '#a7b4c6', 'text-halo-color': '#0b1018' },
-  'highway_name_motorway':   { 'text-color': '#b8c4d4' },
+// Two palettes painted over OpenFreeMap's dark style. Both use the same layers and only the
+// colors change, so switching is instant. `base` is the map's own layers; `own` is the
+// tracks, areas and dimming this app adds. Light is for daytime: white streets, dark labels
+// and a deeper blue for driven streets, because a pale glow disappears on a bright map in sun.
+const PALETTES = {
+  dark: {
+    ui: '#07090d',
+    base: {
+      'background':              { 'background-color': '#121925' },
+      'landuse_residential':     { 'fill-color': '#151d2a', 'fill-opacity': 1 },
+      'landcover_wood':          { 'fill-color': '#14241f' },
+      'landuse_park':            { 'fill-color': '#14241f' },
+      'water':                   { 'fill-color': '#0c2236' },
+      'waterway':                { 'line-color': '#0f2a42' },
+      'building':                { 'fill-color': '#161e2b', 'fill-outline-color': '#1f2a3b' },
+      'road_area_pier':          { 'fill-color': '#121925' },
+      'road_pier':               { 'line-color': '#121925' },
+      'highway_path':            { 'line-color': '#2b3647' },
+      'highway_minor':           { 'line-color': '#36445a', 'line-opacity': 1 },
+      'highway_major_casing':    { 'line-color': '#4b5a71' },
+      'highway_major_inner':     { 'line-color': '#3c4b62' },
+      'highway_major_subtle':    { 'line-color': '#3c4b62' },
+      'highway_motorway_casing': { 'line-color': '#5b6b84' },
+      'highway_motorway_inner':  { 'line-color': '#4a5a74' },
+      'highway_motorway_subtle': { 'line-color': '#3c4b62' },
+      'railway':                 { 'line-color': '#2c3748' },
+      'railway_dashline':        { 'line-color': '#121925' },
+      'railway_minor':           { 'line-color': '#2c3748' },
+      'railway_minor_dashline':  { 'line-color': '#121925' },
+      'railway_transit':         { 'line-color': '#2c3748' },
+      'railway_transit_dashline':{ 'line-color': '#121925' },
+      'boundary_state':          { 'line-color': '#3c4b62' },
+      'water_name':              { 'text-color': '#6f93b8', 'text-halo-color': '#0b1018' },
+      'highway_name_other':      { 'text-color': '#a7b4c6', 'text-halo-color': '#0b1018' },
+      'highway_name_motorway':   { 'text-color': '#b8c4d4', 'text-halo-color': '#0b1018' },
+    },
+    place: { 'text-color': '#c5cfdb', 'text-halo-color': 'rgba(8,11,17,.85)' },
+    own: {
+      'mask':        { 'fill-color': '#04060a', 'fill-opacity': 0.55 },
+      'area-fill':   { 'fill-color': '#a78bfa' },
+      'area-glow':   { 'line-color': '#a78bfa', 'line-blur': 8 },
+      'area-line':   { 'line-color': '#ddd6fe', 'line-width': 2 },
+      'tracks-halo': { 'line-color': '#22d3ee', 'line-opacity': 0.4 },
+      'tracks-glow': { 'line-color': '#22d3ee', 'line-opacity': 0.75 },
+      'tracks-core': { 'line-color': '#e0fbff' },
+      'draft-fill':  { 'fill-color': '#a78bfa' },
+      'draft-line':  { 'line-color': '#ddd6fe' },
+      'draft-pts':   { 'circle-color': '#ddd6fe', 'circle-stroke-color': '#a78bfa' },
+    },
+  },
+  light: {
+    ui: '#f4f6f9',
+    base: {
+      'background':              { 'background-color': '#e6eaf0' },
+      'landuse_residential':     { 'fill-color': '#e1e6ed', 'fill-opacity': 1 },
+      'landcover_wood':          { 'fill-color': '#cfe5c9' },
+      'landuse_park':            { 'fill-color': '#cfe5c9' },
+      'water':                   { 'fill-color': '#9fc9ea' },
+      'waterway':                { 'line-color': '#86b9e2' },
+      'building':                { 'fill-color': '#d3d9e2', 'fill-outline-color': '#bcc4cf' },
+      'road_area_pier':          { 'fill-color': '#e6eaf0' },
+      'road_pier':               { 'line-color': '#e6eaf0' },
+      'highway_path':            { 'line-color': '#c3cad5' },
+      'highway_minor':           { 'line-color': '#ffffff', 'line-opacity': 1 },
+      'highway_major_casing':    { 'line-color': '#9aa4b2' },
+      'highway_major_inner':     { 'line-color': '#ffffff' },
+      'highway_major_subtle':    { 'line-color': '#ffffff' },
+      'highway_motorway_casing': { 'line-color': '#7d8796' },
+      'highway_motorway_inner':  { 'line-color': '#fff4d6' },
+      'highway_motorway_subtle': { 'line-color': '#ffffff' },
+      'railway':                 { 'line-color': '#a3acb9' },
+      'railway_dashline':        { 'line-color': '#e6eaf0' },
+      'railway_minor':           { 'line-color': '#a3acb9' },
+      'railway_minor_dashline':  { 'line-color': '#e6eaf0' },
+      'railway_transit':         { 'line-color': '#a3acb9' },
+      'railway_transit_dashline':{ 'line-color': '#e6eaf0' },
+      'boundary_state':          { 'line-color': '#8b95a5' },
+      'water_name':              { 'text-color': '#1d5e94', 'text-halo-color': '#eef4fa' },
+      'highway_name_other':      { 'text-color': '#2b3443', 'text-halo-color': '#ffffff' },
+      'highway_name_motorway':   { 'text-color': '#1f2733', 'text-halo-color': '#ffffff' },
+    },
+    place: { 'text-color': '#111827', 'text-halo-color': 'rgba(255,255,255,.95)' },
+    own: {
+      'mask':        { 'fill-color': '#5b6474', 'fill-opacity': 0.38 },
+      'area-fill':   { 'fill-color': '#7c3aed' },
+      'area-glow':   { 'line-color': '#8b5cf6', 'line-blur': 4 },
+      'area-line':   { 'line-color': '#6d28d9', 'line-width': 3 },
+      'tracks-halo': { 'line-color': '#0ea5e9', 'line-opacity': 0.25 },
+      'tracks-glow': { 'line-color': '#0284c7', 'line-opacity': 0.85 },
+      'tracks-core': { 'line-color': '#075985' },
+      'draft-fill':  { 'fill-color': '#7c3aed' },
+      'draft-line':  { 'line-color': '#6d28d9' },
+      'draft-pts':   { 'circle-color': '#ffffff', 'circle-stroke-color': '#7c3aed' },
+    },
+  },
 };
-const PLACE_LABEL = { 'text-color': '#c5cfdb', 'text-halo-color': 'rgba(8,11,17,.85)' };
 
 // ---------- state ----------
 let lines = load(STORAGE_KEY, []);
@@ -63,6 +125,9 @@ let follow = true;
 let mode = null;             // null | 'area' (tapping corners) | 'street' (tapping along a street)
 let draft = [];              // corners of the area being drawn, [lat, lng]
 let drawLine = null;         // street being drawn by hand
+const THEME_KEY = 'streetMarker.theme';
+let themePref = localStorage.getItem(THEME_KEY) || 'auto';   // 'auto' | 'light' | 'dark'
+let here = null;             // last known [lng, lat], for sunrise/sunset
 
 // ---------- map ----------
 const map = new maplibregl.Map({
@@ -81,13 +146,14 @@ meEl.className = 'me-dot';
 const me = new maplibregl.Marker({ element: meEl });
 let meShown = false;
 function showMe(lngLat) {
+  const first = !here;
+  here = lngLat;
+  if (first && themePref === 'auto') applyTheme();   // now we can use real sunrise/sunset
   me.setLngLat(lngLat);
   if (!meShown) { me.addTo(map); meShown = true; }
 }
 
 map.on('load', () => {
-  applyTheme();
-
   map.addSource('mask', { type: 'geojson', data: maskGeoJSON() });
   map.addSource('areas', { type: 'geojson', data: areasGeoJSON() });
   map.addSource('tracks', { type: 'geojson', data: tracksGeoJSON() });
@@ -101,27 +167,28 @@ map.on('load', () => {
   const add = layer => map.addLayer(layer, below);
   const round = { 'line-cap': 'round', 'line-join': 'round' };
 
-  add({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#04060a', 'fill-opacity': 0.55 } });
-  add({ id: 'area-fill', type: 'fill', source: 'areas', paint: { 'fill-color': AREA, 'fill-opacity': 0.08 } });
+  add({ id: 'mask', type: 'fill', source: 'mask', paint: {} });
+  add({ id: 'area-fill', type: 'fill', source: 'areas', paint: { 'fill-opacity': 0.08 } });
   add({ id: 'area-glow', type: 'line', source: 'areas', layout: round,
-        paint: { 'line-color': AREA, 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.5 } });
+        paint: { 'line-width': 12, 'line-opacity': 0.5 } });
   add({ id: 'area-line', type: 'line', source: 'areas', layout: round,
-        paint: { 'line-color': '#ddd6fe', 'line-width': 2 } });
+        paint: {} });
 
   add({ id: 'tracks-halo', type: 'line', source: 'tracks', layout: round,
-        paint: { 'line-color': TRACK, 'line-width': byZoom(14, 56), 'line-blur': byZoom(6, 26), 'line-opacity': 0.4 } });
+        paint: { 'line-width': byZoom(14, 56), 'line-blur': byZoom(6, 26) } });
   add({ id: 'tracks-glow', type: 'line', source: 'tracks', layout: round,
-        paint: { 'line-color': TRACK, 'line-width': byZoom(5, 20), 'line-blur': byZoom(2, 8), 'line-opacity': 0.75 } });
+        paint: { 'line-width': byZoom(5, 20), 'line-blur': byZoom(2, 8) } });
   add({ id: 'tracks-core', type: 'line', source: 'tracks', layout: round,
-        paint: { 'line-color': '#e0fbff', 'line-width': byZoom(1.2, 4.5), 'line-opacity': 0.95 } });
+        paint: { 'line-width': byZoom(1.2, 4.5), 'line-opacity': 0.95 } });
 
   add({ id: 'draft-fill', type: 'fill', source: 'draft', filter: ['==', '$type', 'Polygon'],
-        paint: { 'fill-color': AREA, 'fill-opacity': 0.18 } });
+        paint: { 'fill-opacity': 0.18 } });
   add({ id: 'draft-line', type: 'line', source: 'draft', filter: ['==', '$type', 'LineString'], layout: round,
-        paint: { 'line-color': '#ddd6fe', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } });
+        paint: { 'line-width': 2.5, 'line-dasharray': [2, 1.5] } });
   add({ id: 'draft-pts', type: 'circle', source: 'draft', filter: ['==', '$type', 'Point'],
-        paint: { 'circle-radius': 7, 'circle-color': '#ddd6fe', 'circle-stroke-color': AREA, 'circle-stroke-width': 3 } });
+        paint: { 'circle-radius': 7, 'circle-stroke-width': 3 } });
 
+  applyTheme();
   styleAreas();
   const area = activeArea();
   if (area) fitToRing(area.ring);
@@ -129,13 +196,21 @@ map.on('load', () => {
   showIdleStatus();
 });
 
+// Paint the map and the UI in the current theme ('light' or 'dark').
 function applyTheme() {
+  const name = currentTheme();
+  const pal = PALETTES[name];
+  document.documentElement.dataset.theme = name;
+  document.querySelector('meta[name="theme-color"]').content = pal.ui;
+  $('themeIcon').setAttribute('href', name === 'light' ? '#i-sun' : '#i-moon');
+  if (!map.getLayer('tracks-core')) return;   // map not ready yet; the load handler calls this again
   const set = (id, paint) => {
     if (!map.getLayer(id)) return;
     for (const [k, v] of Object.entries(paint)) map.setPaintProperty(id, k, v);
   };
-  for (const [id, paint] of Object.entries(THEME)) set(id, paint);
-  for (const l of map.getStyle().layers) if (l.id.startsWith('place_')) set(l.id, PLACE_LABEL);
+  for (const [id, paint] of Object.entries(pal.base)) set(id, paint);
+  for (const l of map.getStyle().layers) if (l.id.startsWith('place_')) set(l.id, pal.place);
+  for (const [id, paint] of Object.entries(pal.own)) set(id, paint);
 }
 
 // The active area is brighter than the others; other areas just show a faint outline.
@@ -230,7 +305,9 @@ const activeArea = () => areas.find(a => a.id === activeAreaId) || null;
 
 function setActiveArea(id) {
   activeAreaId = id;
-  save(); render(); showIdleStatus();
+  save(); render();
+  const area = activeArea();
+  if (area) setStatus(area.name); else hideStatus();
 }
 
 function startArea() {
@@ -238,7 +315,7 @@ function startArea() {
   setMode('area');
   draft = [];
   render();
-  setStatus('Tap the corners of the area, then tap Done');
+  hideStatus();
 }
 
 function finishArea() {
@@ -357,12 +434,16 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- tapping the map while drawing ----------
 map.on('click', e => {
+  if (!mode) {
+    // Tapping empty map, outside every area, clears the selection.
+    const onArea = map.queryRenderedFeatures(e.point, { layers: ['area-fill'] }).length > 0;
+    if (!onArea && activeAreaId) setActiveArea(null);
+    return;
+  }
   const pt = [+e.lngLat.lat.toFixed(6), +e.lngLat.lng.toFixed(6)];
   if (mode === 'area') {
     draft.push(pt);
     render();
-    setStatus(draft.length < 3 ? `${draft.length} corner${draft.length > 1 ? 's' : ''} — keep tapping`
-                               : `${draft.length} corners · tap Done when it covers the area`);
     $('btnUndoPoint').classList.toggle('hidden', !draft.length);
   } else if (mode === 'street') {
     if (!drawLine) { drawLine = []; lines.push(drawLine); }
@@ -411,12 +492,20 @@ function cleanupEmpty() {
   lines = lines.filter(l => l.length > 1 || l === current);
   render();
 }
-function setStatus(text) { statusEl.textContent = text; }
-function showIdleStatus() {
-  if (watchId !== null || mode) return;
-  const area = activeArea();
-  setStatus(area ? `${area.name} · tap Start to begin` : 'Tap Area to outline where you’re headed');
+// The status pill only appears when there's something worth saying. While recording it stays
+// up with live distance; anything else shows for a few seconds and fades away.
+let statusTimer = null;
+function setStatus(text) {
+  statusEl.textContent = text;
+  $('statusPill').classList.remove('quiet');
+  clearTimeout(statusTimer);
+  if (watchId === null) statusTimer = setTimeout(hideStatus, 3500);
 }
+function hideStatus() {
+  clearTimeout(statusTimer);
+  if (watchId === null) $('statusPill').classList.add('quiet');
+}
+const showIdleStatus = hideStatus;
 function setRecordingUI(on) {
   btnTrack.classList.toggle('recording', on);
   btnTrack.setAttribute('aria-label', on ? 'Stop marking' : 'Start marking');
@@ -426,7 +515,33 @@ function setRecordingUI(on) {
 function setFollow(on) {
   follow = on;
   btnFollow.classList.toggle('on', on);
-  if (on && lastFix) map.easeTo({ center: lastFix.lngLat, zoom: Math.max(map.getZoom(), 16) });
+  if (on) recenter();
+}
+
+// Fly to the user's spot. Uses the last known position right away, then refreshes it.
+function recenter() {
+  const fly = lngLat => map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 16), duration: 600 });
+  if (here) fly(here);
+  if (!navigator.geolocation || !window.isSecureContext) {
+    setStatus('Location needs a secure (https) link: open the app from its GitHub Pages address');
+    setFollow(false);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lngLat = [pos.coords.longitude, pos.coords.latitude];
+      showMe(lngLat);
+      if (follow) fly(lngLat);
+    },
+    err => {
+      if (here) return;   // we already moved to the last known spot
+      setStatus(err.code === err.PERMISSION_DENIED
+        ? 'Location is blocked: allow it for this site in Settings'
+        : 'Couldn’t find your location. Try again outside');
+      setFollow(false);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 },
+  );
 }
 
 // ---------- sheets ----------
@@ -460,7 +575,7 @@ const statusEl = $('status'), menu = $('menu'), nameSheet = $('nameSheet'), scri
 const installSheet = $('installSheet');
 
 btnTrack.onclick = () => (watchId === null ? startTracking() : stopTracking());
-btnFollow.onclick = () => setFollow(!follow);
+btnFollow.onclick = () => setFollow(true);   // always recenters; dragging the map turns following off
 btnDraw.onclick = () => {
   if (mode === 'area') finishArea();
   else if (mode === 'street') { setMode(null); setStatus('Street saved'); }
@@ -469,7 +584,6 @@ btnDraw.onclick = () => {
 $('btnUndoPoint').onclick = () => {
   draft.pop(); render();
   $('btnUndoPoint').classList.toggle('hidden', !draft.length);
-  setStatus(draft.length ? `${draft.length} corner${draft.length > 1 ? 's' : ''}` : 'Tap the corners of the area, then tap Done');
 };
 $('btnMenu').onclick = openMenu;
 scrim.onclick = () => { if (nameSheet.classList.contains('hidden')) closeSheets(); };
@@ -550,6 +664,46 @@ $('fileImport').onchange = async e => {
   e.target.value = '';
   closeSheets();
 };
+
+// ---------- light / dark ----------
+function currentTheme() {
+  if (themePref !== 'auto') return themePref;
+  return isDaylight(new Date(), here) ? 'light' : 'dark';
+}
+// Is the sun up at [lng, lat]? Standard sunrise equation, good to a few minutes.
+// Without a location yet, assume 7am–7pm local time.
+function isDaylight(date, lngLat) {
+  if (!lngLat) { const h = date.getHours(); return h >= 7 && h < 19; }
+  const [lng, lat] = lngLat, rad = Math.PI / 180;
+  const y = date.getUTCFullYear();
+  const day = (Date.UTC(y, date.getUTCMonth(), date.getUTCDate()) - Date.UTC(y, 0, 0)) / 864e5;
+  const decl = -23.44 * Math.cos(rad * 360 / 365 * (day + 10));
+  const cosH = (Math.sin(-0.83 * rad) - Math.sin(lat * rad) * Math.sin(decl * rad))
+             / (Math.cos(lat * rad) * Math.cos(decl * rad));
+  if (cosH <= -1) return true;           // midnight sun
+  if (cosH >= 1) return false;           // polar night
+  const halfDayMin = 4 * Math.acos(cosH) / rad;
+  const B = rad * 360 / 365 * (day - 81);
+  const eqOfTime = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const solarNoonUtcMin = 720 - 4 * lng - eqOfTime;
+  const nowUtcMin = date.getUTCHours() * 60 + date.getUTCMinutes();
+  const fromNoon = ((nowUtcMin - solarNoonUtcMin) % 1440 + 2160) % 1440 - 720;
+  return Math.abs(fromNoon) < halfDayMin;
+}
+function setThemePref(pref) {
+  themePref = pref;
+  localStorage.setItem(THEME_KEY, pref);
+  applyTheme();
+  document.querySelectorAll('#themeSeg button')
+    .forEach(b => b.classList.toggle('on', b.dataset.theme === pref));
+}
+$('btnTheme').onclick = () => {
+  setThemePref(currentTheme() === 'light' ? 'dark' : 'light');
+  setStatus(`${themePref === 'light' ? 'Light' : 'Dark'} map`);
+};
+document.querySelectorAll('#themeSeg button').forEach(b => { b.onclick = () => setThemePref(b.dataset.theme); });
+setInterval(() => { if (themePref === 'auto') applyTheme(); }, 5 * 60_000);
+setThemePref(themePref);
 
 // ---------- install as an app (PWA) ----------
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

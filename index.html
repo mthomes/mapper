@@ -14,6 +14,8 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
+  <!-- iPhone home-screen app? Set before first paint so the layout fix in style.css applies. -->
+  <script>if (navigator.standalone === true) document.documentElement.classList.add('ios-app');</script>
 </head>
 <body>
   <div id="map"></div>
@@ -35,14 +37,19 @@
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
       <symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7v7"/><path d="m9 11 3 3 3-3"/></symbol>
       <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     </defs>
   </svg>
 
   <header class="hud">
-    <div id="statusPill" class="glass pill" role="status" aria-live="polite">
-      <span class="dot"></span><span id="status">Tap <b>Start</b> to begin marking streets</span>
+    <div id="statusPill" class="glass pill quiet" role="status" aria-live="polite">
+      <span class="dot"></span><span id="status"></span>
     </div>
+    <button id="btnTheme" class="glass round" aria-label="Switch light or dark map">
+      <svg class="ic"><use id="themeIcon" href="#i-moon"/></svg>
+    </button>
     <button id="btnMenu" class="glass round" aria-label="More options">
       <svg class="ic"><use href="#i-more"/></svg>
     </button>
@@ -67,9 +74,9 @@
       <span class="lbl" id="trackLbl">Start</span>
     </button>
 
-    <button id="btnFollow" class="dock-btn on" aria-label="Keep the map centered on you">
+    <button id="btnFollow" class="dock-btn on" aria-label="Center the map on me">
       <span class="dock-ic"><svg class="ic"><use href="#i-locate"/></svg></span>
-      <span class="lbl">Follow</span>
+      <span class="lbl">Locate</span>
     </button>
   </nav>
 
@@ -83,6 +90,12 @@
     <div class="sheet-head">
       <h2>Your streets</h2>
       <p id="menuStats">0 km marked</p>
+    </div>
+    <div class="seg-wrap">
+      <div class="seg" id="themeSeg" role="radiogroup" aria-label="Map colors">
+        <button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button>
+      </div>
+      <p>Auto is light from sunrise to sunset where you are.</p>
     </div>
     <div class="list area-list" id="areaSection">
       <button id="btnZoomArea" class="row"><svg class="ic"><use href="#i-focus"/></svg><span id="zoomAreaLbl">Show area</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>

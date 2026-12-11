@@ -5,7 +5,7 @@ can see at a glance which parts of a neighborhood you've already covered.
 
 ## Using it
 - **Start / Stop** (big round button) – records your GPS track; driven streets glow cyan.
-- **Follow** – keeps the map centered on you (dragging the map turns it off).
+- **Locate** – jumps to where you are and keeps you centered (the arrow fills in). Dragging the map stops following; tap it again to snap back. Location only works over https (GitHub Pages), not a plain http address on your Wi-Fi.
 - **Area** – tap the corners of the area you plan to cover, tap **Done**, and name it. The
   area is outlined and everything outside it is dimmed. Tap another area to switch to it.
 - **⋯** – show or delete the current area, mark a street by hand (e.g. routes from before you

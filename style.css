@@ -1,9 +1,10 @@
 :root {
   --bg: #07090d;
-  --glass: rgba(16, 20, 28, .72);
+  --glass: rgba(14, 18, 26, .40);          /* see-through frosted panels */
+  --glass-sheet: rgba(14, 18, 26, .62);    /* menus: a bit more solid for reading lists */
   --glass-strong: rgba(18, 23, 32, .92);
   --hair: rgba(255, 255, 255, .09);
-  --hi: rgba(255, 255, 255, .06);   /* top-edge highlight */
+  --hi: rgba(255, 255, 255, .10);   /* top-edge highlight */
   --fill: rgba(255, 255, 255, .06);
   --text: #f1f5f9;
   --muted: #8a97a8;
@@ -34,7 +35,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 /* ---------- glass surfaces ---------- */
 .glass {
   background: var(--glass);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9); backdrop-filter: blur(24px) saturate(1.9);
   border: 1px solid var(--hair);
   box-shadow: inset 0 1px 0 var(--hi), 0 10px 30px rgba(0, 0, 0, .5);
 }
@@ -54,6 +55,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
   height: 44px; padding: 0 16px; border-radius: 22px;
   font-size: 14px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums;
 }
+.pill { transition: opacity .35s, transform .35s; }
+.pill.quiet { opacity: 0; transform: translateY(-6px); pointer-events: none; }   /* nothing to say */
 .pill #status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill b { color: var(--text); font-weight: 600; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); opacity: .6; }
@@ -79,12 +82,17 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 }
 .dock-ic {
   width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center;
-  background: var(--fill); transition: background .2s, box-shadow .2s, transform .1s;
+  background: transparent; transition: background .2s, box-shadow .2s, color .2s, transform .1s;
 }
 .dock-ic > .ic { grid-area: 1 / 1; }
 .lbl { font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+/* off: just the icon. on: a solid accent tile with a white icon, so it's obvious at a glance */
 .dock-btn.on { color: var(--glow); }
-.dock-btn.on .dock-ic { background: var(--glow-soft); box-shadow: inset 0 0 0 1px rgba(34, 211, 238, .4); }
+.dock-btn.on .lbl { font-weight: 700; }
+.dock-btn.on .dock-ic {
+  color: #fff; background: linear-gradient(180deg, #38bdf8, #0891b2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 14px rgba(34, 211, 238, .35);
+}
 .dock-btn .i-on, .dock-btn.on .i-off { display: none; }
 .dock-btn.on .i-on { display: block; }
 
@@ -122,7 +130,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .sheet {
   position: fixed; z-index: 21; left: 8px; right: 8px; bottom: calc(var(--bottom) + 8px);
   max-width: 480px; margin: 0 auto; padding: 8px 12px 12px; border-radius: 28px;
-  background: var(--glass-strong); animation: rise .28s cubic-bezier(.2, .9, .3, 1.1);
+  background: var(--glass-sheet); animation: rise .28s cubic-bezier(.2, .9, .3, 1.1);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9); backdrop-filter: blur(30px) saturate(1.9);
 }
 .grabber { width: 38px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .2); margin: 0 auto 10px; }
 .sheet-head { padding: 4px 8px 12px; }
@@ -160,8 +169,12 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 }
 .chip .ic { width: 18px; height: 18px; color: var(--area); }
 .chip:active { transform: translateX(-50%) scale(.95); }
+#btnFollow.on .ic { fill: currentColor; }   /* filled arrow = following you */
 #btnDraw.on { color: var(--area); }
-#btnDraw.on .dock-ic { background: rgba(167, 139, 250, .16); box-shadow: inset 0 0 0 1px rgba(167, 139, 250, .45); }
+#btnDraw.on .dock-ic {
+  background: linear-gradient(180deg, #a78bfa, #7c3aed);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 4px 14px rgba(139, 92, 246, .4);
+}
 .area-list .row > .ic:first-child { color: var(--area); }
 .field {
   width: 100%; height: 52px; padding: 0 16px; margin-bottom: 12px;
@@ -197,3 +210,58 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .ic.inline { width: 18px; height: 18px; vertical-align: -3px; color: var(--glow); }
 .note { margin: 0 4px 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .note b { color: var(--text); font-weight: 600; }
+
+/* ---------- light / dark switch ---------- */
+.seg-wrap { margin: 0 0 10px; }
+.seg-wrap p { margin: 6px 6px 0; font-size: 12px; color: var(--muted); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--fill); }
+.seg button { height: 38px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--glass-strong); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .25), inset 0 0 0 1px var(--hair); }
+
+/* ---------- light theme (daytime) ----------
+   Same layout; brighter glass, dark text, and deeper accent colors that hold up in sun. */
+[data-theme="light"] {
+  --bg: #f4f6f9;
+  --glass: rgba(255, 255, 255, .46);
+  --glass-sheet: rgba(255, 255, 255, .68);
+  --glass-strong: rgba(255, 255, 255, .97);
+  --hair: rgba(15, 23, 42, .12);
+  --hi: rgba(255, 255, 255, .75);
+  --fill: rgba(15, 23, 42, .06);
+  --text: #0b1220;
+  --muted: #475266;
+  --glow: #0284c7;
+  --glow-soft: rgba(2, 132, 199, .13);
+  --rec: #e11d48;
+  --area: #7c3aed;
+}
+[data-theme="light"] .glass { box-shadow: inset 0 1px 0 var(--hi), 0 8px 24px rgba(15, 23, 42, .18); }
+/* record button: the same frosted glass as the other panels, layered on top of the dock */
+[data-theme="light"] .rec {
+  background: var(--glass); border-color: rgba(255, 255, 255, .6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9); backdrop-filter: blur(24px) saturate(1.9);
+  box-shadow: inset 0 1px 0 var(--hi), 0 0 0 4px rgba(14, 165, 233, .18), 0 0 22px rgba(14, 165, 233, .28), 0 8px 22px rgba(15, 23, 42, .22);
+}
+[data-theme="light"] .rec-core { background: radial-gradient(circle at 35% 30%, #a5f3fc, #22d3ee 60%, #0891b2); }
+[data-theme="light"] .recording .rec-core { background: linear-gradient(180deg, #ff7a91, #ff4d6d); }
+[data-theme="light"] .btn.primary { color: #fff; box-shadow: 0 4px 14px rgba(124, 58, 237, .35); }
+[data-theme="light"] .grabber { background: rgba(15, 23, 42, .2); }
+[data-theme="light"] .seg button.on { box-shadow: 0 1px 4px rgba(15, 23, 42, .15), inset 0 0 0 1px var(--hair); }
+[data-theme="light"] .maplibregl-ctrl-attrib { background: rgba(255, 255, 255, .75) !important; }
+[data-theme="light"] .maplibregl-ctrl-attrib-button { filter: none; }
+[data-theme="light"] .me-dot { box-shadow: 0 0 0 8px rgba(2, 132, 199, .18), 0 2px 8px rgba(15, 23, 42, .35); }
+[data-theme="light"] #scrim { background: rgba(15, 23, 42, .25); }
+
+/* ---------- iPhone home-screen app fix ----------
+   With viewport-fit=cover and the translucent status bar, iOS ends `position: fixed` layouts
+   short of the screen bottom by the status-bar height (a WebKit bug), leaving a strip under the
+   map. In the installed iPhone app, size and anchor against the full screen height (100lvh)
+   instead. `translate` is used so it doesn't clash with the existing transforms/animations. */
+.ios-app, .ios-app body { height: 100lvh; }
+.ios-app #map { bottom: auto; height: 100lvh; }
+.ios-app #scrim { bottom: auto; height: 100lvh; }
+.ios-app #dock { bottom: auto; top: calc(100lvh - var(--bottom) - 14px); translate: 0 -100%; }
+.ios-app .sheet { bottom: auto; top: calc(100lvh - var(--bottom) - 8px); translate: 0 -100%; }
+.ios-app .chip { bottom: auto; top: calc(100lvh - var(--bottom) - 128px); translate: 0 -100%; }
+.ios-app #zoom { top: 50lvh; }
+.ios-app .maplibregl-ctrl-bottom-right { bottom: auto; top: calc(100lvh - var(--bottom) - 104px); translate: 0 -100%; }
