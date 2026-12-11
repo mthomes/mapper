@@ -375,7 +375,7 @@ function startTracking() {
 function stopTracking() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
-  if (follow) startViewWatch();
+  startViewWatch();
   current = null;
   lastFix = null;
   releaseWakeLock();
@@ -515,16 +515,17 @@ function setRecordingUI(on) {
   $('statusPill').classList.toggle('live', on);
 }
 // Follow is an on/off switch. On: jump to you and keep you centered, recording or not.
-// Off (tap again, or drag the map): the map stays put.
-let viewWatch = null;          // position watch used only to follow you when not recording
+// Off (tap again, or drag the map): the map stays put, but your dot keeps moving.
 function setFollow(on) {
   follow = on;
   btnFollow.classList.toggle('on', on);
-  if (on) { recenter(); startViewWatch(); }
-  else stopViewWatch();
+  if (on) recenter();
 }
+
+// While the app is open (and not recording, which has its own watch) keep your dot up to date.
+let viewWatch = null;
 function startViewWatch() {
-  if (viewWatch !== null || watchId !== null) return;          // recording already watches GPS
+  if (viewWatch !== null || watchId !== null) return;
   if (!navigator.geolocation || !window.isSecureContext) return;
   viewWatch = navigator.geolocation.watchPosition(pos => {
     const lngLat = [pos.coords.longitude, pos.coords.latitude];
@@ -751,12 +752,9 @@ navigator.storage?.persist?.();
 
 // At startup, follow you if there's nothing of yours to show yet; otherwise show your streets
 // and area, and just put the dot on the map.
-if (!lines.length && !activeArea()) setFollow(true);
-else {
-  setFollow(false);
-  navigator.geolocation?.getCurrentPosition(
-    pos => showMe([pos.coords.longitude, pos.coords.latitude]),
-    () => {},
-    { enableHighAccuracy: true, timeout: 10000 },
-  );
-}
+setFollow(!lines.length && !activeArea());
+startViewWatch();
+// Stop using GPS while the app is in the background (unless recording), and resume on return.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') stopViewWatch(); else startViewWatch();
+});
