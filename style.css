@@ -144,7 +144,6 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 .row + .row { border-top: 1px solid var(--hair); }
 .row > span { flex: 1; }
 .row > .ic:first-child { color: var(--glow); }
-.row .chev { width: 18px; height: 18px; color: var(--muted); }
 .row.danger, .row.danger > .ic:first-child { color: var(--rec); }
 
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
