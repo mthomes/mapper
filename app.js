@@ -363,6 +363,7 @@ map.on('click', 'area-fill', e => {
 // ---------- tracking ----------
 function startTracking() {
   if (!('geolocation' in navigator)) return setStatus('This browser has no GPS access.');
+  stopViewWatch();   // the recording watch takes over following
   watchId = navigator.geolocation.watchPosition(onFix, onGeoError, {
     enableHighAccuracy: true, maximumAge: 0, timeout: 20000,
   });
@@ -374,6 +375,7 @@ function startTracking() {
 function stopTracking() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
+  if (follow) startViewWatch();
   current = null;
   lastFix = null;
   releaseWakeLock();
@@ -512,10 +514,27 @@ function setRecordingUI(on) {
   $('trackLbl').textContent = on ? 'Stop' : 'Start';
   $('statusPill').classList.toggle('live', on);
 }
+// Follow is an on/off switch. On: jump to you and keep you centered, recording or not.
+// Off (tap again, or drag the map): the map stays put.
+let viewWatch = null;          // position watch used only to follow you when not recording
 function setFollow(on) {
   follow = on;
   btnFollow.classList.toggle('on', on);
-  if (on) recenter();
+  if (on) { recenter(); startViewWatch(); }
+  else stopViewWatch();
+}
+function startViewWatch() {
+  if (viewWatch !== null || watchId !== null) return;          // recording already watches GPS
+  if (!navigator.geolocation || !window.isSecureContext) return;
+  viewWatch = navigator.geolocation.watchPosition(pos => {
+    const lngLat = [pos.coords.longitude, pos.coords.latitude];
+    showMe(lngLat);
+    if (follow) map.easeTo({ center: lngLat, duration: 600 });
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 5000 });
+}
+function stopViewWatch() {
+  if (viewWatch !== null) navigator.geolocation.clearWatch(viewWatch);
+  viewWatch = null;
 }
 
 // Fly to the user's spot. Uses the last known position right away, then refreshes it.
@@ -575,7 +594,7 @@ const statusEl = $('status'), menu = $('menu'), nameSheet = $('nameSheet'), scri
 const installSheet = $('installSheet');
 
 btnTrack.onclick = () => (watchId === null ? startTracking() : stopTracking());
-btnFollow.onclick = () => setFollow(true);   // always recenters; dragging the map turns following off
+btnFollow.onclick = () => setFollow(!follow);
 btnDraw.onclick = () => {
   if (mode === 'area') finishArea();
   else if (mode === 'street') { setMode(null); setStatus('Street saved'); }
@@ -730,13 +749,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 // Ask the browser not to clear our data when storage runs low (granted automatically once installed).
 navigator.storage?.persist?.();
 
-// Center on the user once at startup (without recording), unless an area is active.
-navigator.geolocation?.getCurrentPosition(
-  pos => {
-    const lngLat = [pos.coords.longitude, pos.coords.latitude];
-    showMe(lngLat);
-    if (!lines.length && !activeArea()) map.jumpTo({ center: lngLat, zoom: 16 });
-  },
-  () => {},
-  { enableHighAccuracy: true, timeout: 10000 },
-);
+// At startup, follow you if there's nothing of yours to show yet; otherwise show your streets
+// and area, and just put the dot on the map.
+if (!lines.length && !activeArea()) setFollow(true);
+else {
+  setFollow(false);
+  navigator.geolocation?.getCurrentPosition(
+    pos => showMe([pos.coords.longitude, pos.coords.latitude]),
+    () => {},
+    { enableHighAccuracy: true, timeout: 10000 },
+  );
+}
