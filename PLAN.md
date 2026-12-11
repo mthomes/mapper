@@ -43,3 +43,15 @@ branch `claude/street-tracking-map-app-vy9nd1`:
 - Keep it as a web app (PWA) or move to native iOS (SwiftUI + MapKit) for background
   location while locked and real Apple Maps? Try the web app with the features above first.
 - Snapping tracks to the real street network (OSRM/Valhalla map matching) — optional.
+
+## Design inspiration
+- **TRACE Walks** (iPhone, https://apps.apple.com/app/id6818195985) — the look we like.
+  Its App Store listing describes streets that brighten as you cover them and turn **gold**
+  once finished, with progress shown per neighborhood. Ideas to borrow:
+  - streets glow as you drive them; a fully covered street turns gold
+  - a "% of this region covered" meter, so finishing a region feels rewarding
+  - a darker, muted base map so the glowing streets stand out
+  (Its badges, streaks and friends features don't matter here.)
+- Streets: Track My Walk, NewRoads (fog-of-war) — same idea, less appealing visually.
+- Nobody targets bulk-trash junking: pins with photos, regions, and "where I left off"
+  are what make this one different.
