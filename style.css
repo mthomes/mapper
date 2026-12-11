@@ -200,15 +200,6 @@ html, body { touch-action: none; overscroll-behavior: none; }
 #zoom button + button { border-top: 1px solid var(--hair); }
 #zoom button:active { background: var(--fill); }
 
-/* ---------- install sheet ---------- */
-.steps { margin: 0 0 12px; padding: 14px 16px 14px 38px; background: var(--fill); border-radius: 18px; }
-.steps li { padding: 6px 0; font-size: 16px; line-height: 1.4; }
-.steps li::marker { color: var(--glow); font-weight: 700; }
-.steps b { color: var(--text); }
-.ic.inline { width: 18px; height: 18px; vertical-align: -3px; color: var(--glow); }
-.note { margin: 0 4px 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
-.note b { color: var(--text); font-weight: 600; }
-
 /* ---------- light / dark switch ---------- */
 .seg-wrap { margin: 0 0 10px; }
 .seg-wrap p { margin: 6px 6px 0; font-size: 12px; color: var(--muted); }

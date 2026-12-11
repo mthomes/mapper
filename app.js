@@ -554,7 +554,7 @@ function recenter() {
   const fly = lngLat => map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 16), duration: 600 });
   if (here) fly(here);
   if (!navigator.geolocation || !window.isSecureContext) {
-    setStatus('Location needs a secure (https) link: open the app from its GitHub Pages address');
+    setStatus('Location needs a secure (https) link: open streets.ejectorseat.co');
     setFollow(false);
     return;
   }
@@ -584,14 +584,12 @@ function openSheet(sheet) {
 function closeSheets() {
   menu.classList.add('hidden');
   nameSheet.classList.add('hidden');
-  installSheet.classList.add('hidden');
   scrim.classList.add('hidden');
 }
 function openMenu() {
   $('menuStats').textContent = `${distTotal()} marked · ${areas.length} area${areas.length === 1 ? '' : 's'}`;
   const area = activeArea();
   $('areaSection').classList.toggle('hidden', !area);
-  $('installSection').classList.toggle('hidden', isInstalled());
   if (area) {
     $('zoomAreaLbl').textContent = `Show ${area.name}`;
     $('deleteAreaLbl').textContent = `Delete ${area.name}`;
@@ -603,7 +601,6 @@ function openMenu() {
 const $ = id => document.getElementById(id);
 const btnTrack = $('btnTrack'), btnFollow = $('btnFollow'), btnDraw = $('btnDraw');
 const statusEl = $('status'), menu = $('menu'), nameSheet = $('nameSheet'), scrim = $('scrim');
-const installSheet = $('installSheet');
 
 btnTrack.onclick = () => (watchId === null ? startTracking() : stopTracking());
 btnFollow.onclick = () => setFollow(!follow);
@@ -738,27 +735,7 @@ setUnits(units);
 setInterval(() => { if (themePref === 'auto') applyTheme(); }, 5 * 60_000);
 setThemePref(themePref);
 
-// ---------- install as an app (PWA) ----------
-const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-let installPrompt = null;   // Android/Chrome hands us this; iPhone never does
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
-addEventListener('appinstalled', () => { installPrompt = null; setStatus('Installed — open Streets from your home screen'); });
-
-$('btnInstall').onclick = async () => {
-  if (installPrompt) {
-    closeSheets();
-    installPrompt.prompt();
-    await installPrompt.userChoice;
-    installPrompt = null;
-    return;
-  }
-  const android = /android/i.test(navigator.userAgent);
-  $('stepsIos').classList.toggle('hidden', android);
-  $('stepsAndroid').classList.toggle('hidden', !android);
-  openSheet(installSheet);
-};
-$('btnInstallDone').onclick = closeSheets;
-
+// ---------- offline + storage ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Ask the browser not to clear our data when storage runs low (granted automatically once installed).
 navigator.storage?.persist?.();

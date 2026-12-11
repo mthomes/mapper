@@ -1,0 +1,8 @@
+// Cloudflare deployment: serves the app's static files at streets.ejectorseat.co.
+// Deploy with: npx wrangler deploy
+{
+  "name": "streets",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "streets.ejectorseat.co", "custom_domain": true }]
+}

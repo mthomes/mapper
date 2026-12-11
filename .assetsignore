@@ -1,0 +1,9 @@
+# Files that are not part of the app and should not be uploaded to Cloudflare.
+.git
+.claude
+.wrangler
+node_modules
+wrangler.jsonc
+.assetsignore
+*.md
+icons/source.html
