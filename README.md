@@ -32,7 +32,7 @@ Installing needs HTTPS (the GitHub Pages URL); a plain `http://192.168…` addre
 ## Known limits of the web version
 - **Keep the screen on and the app in front.** Browsers stop GPS when the phone
   locks or you switch apps. The app requests a screen wake lock to help. Mount the phone.
-- Lines follow raw GPS, not snapped to roads. Noisy points (accuracy worse than 35 m)
+- Lines follow raw GPS, not snapped to roads. Noisy points (accuracy worse than about 115 ft)
   are skipped.
 - The map is MapLibre GL with OpenFreeMap's free "dark" style (OpenStreetMap data, no API
   key or account). It needs a data connection to load map tiles. Apple Maps on the web (MapKit JS) needs a paid Apple

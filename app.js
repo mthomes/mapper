@@ -381,7 +381,7 @@ function stopTracking() {
   releaseWakeLock();
   save();
   setRecordingUI(false);
-  setStatus(`Stopped · ${totalKm().toFixed(1)} km marked in total`);
+  setStatus(`Stopped · ${distTotal()} marked in total`);
 }
 
 function onFix(pos) {
@@ -391,7 +391,7 @@ function onFix(pos) {
   if (follow) map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 16), duration: 600 });
 
   if (accuracy > MAX_ACCURACY_M) {
-    setStatus(`Weak GPS signal (±${Math.round(accuracy)} m) — not marking`);
+    setStatus(`Weak GPS signal (±${distSmall(accuracy)}) — not marking`);
     return;
   }
 
@@ -411,7 +411,7 @@ function onFix(pos) {
   lastFix = { lngLat, time: now };
 
   if (current.length % 5 === 0) save();
-  setStatus(`Marking · ±${Math.round(accuracy)} m · ${totalKm().toFixed(1)} km total`);
+  setStatus(`Marking · ±${distSmall(accuracy)} · ${distTotal()} total`);
 }
 
 function onGeoError(err) {
@@ -489,6 +489,17 @@ function totalKm() {
   for (const line of lines)
     for (let i = 1; i < line.length; i++) m += distanceM(toLngLat(line[i - 1]), toLngLat(line[i]));
   return m / 1000;
+}
+// Distance units: miles and feet by default, or kilometers and meters (set in the menu).
+const UNITS_KEY = 'streetMarker.units';
+let units = localStorage.getItem(UNITS_KEY) || 'mi';
+const distTotal = () => units === 'km' ? `${totalKm().toFixed(1)} km` : `${(totalKm() * 0.621371).toFixed(1)} mi`;
+const distSmall = m => units === 'km' ? `${Math.round(m)} m` : `${Math.round(m * 3.28084)} ft`;
+function setUnits(u) {
+  units = u;
+  localStorage.setItem(UNITS_KEY, u);
+  document.querySelectorAll('#unitSeg button').forEach(b => b.classList.toggle('on', b.dataset.units === u));
+  if (!menu.classList.contains('hidden')) openMenu();   // refresh the total shown in the menu
 }
 function cleanupEmpty() {
   lines = lines.filter(l => l.length > 1 || l === current);
@@ -577,7 +588,7 @@ function closeSheets() {
   scrim.classList.add('hidden');
 }
 function openMenu() {
-  $('menuStats').textContent = `${totalKm().toFixed(1)} km marked · ${areas.length} area${areas.length === 1 ? '' : 's'}`;
+  $('menuStats').textContent = `${distTotal()} marked · ${areas.length} area${areas.length === 1 ? '' : 's'}`;
   const area = activeArea();
   $('areaSection').classList.toggle('hidden', !area);
   $('installSection').classList.toggle('hidden', isInstalled());
@@ -722,6 +733,8 @@ $('btnTheme').onclick = () => {
   setStatus(`${themePref === 'light' ? 'Light' : 'Dark'} map`);
 };
 document.querySelectorAll('#themeSeg button').forEach(b => { b.onclick = () => setThemePref(b.dataset.theme); });
+document.querySelectorAll('#unitSeg button').forEach(b => { b.onclick = () => setUnits(b.dataset.units); });
+setUnits(units);
 setInterval(() => { if (themePref === 'auto') applyTheme(); }, 5 * 60_000);
 setThemePref(themePref);
 

@@ -89,13 +89,18 @@
     <div class="grabber"></div>
     <div class="sheet-head">
       <h2>Your streets</h2>
-      <p id="menuStats">0 km marked</p>
+      <p id="menuStats">0 mi marked</p>
     </div>
     <div class="seg-wrap">
       <div class="seg" id="themeSeg" role="radiogroup" aria-label="Map colors">
         <button data-theme="auto">Auto</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button>
       </div>
       <p>Auto is light from sunrise to sunset where you are.</p>
+    </div>
+    <div class="seg-wrap">
+      <div class="seg seg2" id="unitSeg" role="radiogroup" aria-label="Distance units">
+        <button data-units="mi">Miles</button><button data-units="km">Kilometers</button>
+      </div>
     </div>
     <div class="list area-list" id="areaSection">
       <button id="btnZoomArea" class="row"><svg class="ic"><use href="#i-focus"/></svg><span id="zoomAreaLbl">Show area</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
